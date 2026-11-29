@@ -135,6 +135,14 @@ class Repository(context: Context, private val db: AppDatabase) {
     suspend fun containsTmdbId(tmdbId: Int): Boolean =
         watchItems.countByTmdbId(tmdbId) > 0
 
+    /** 按 TMDB id 找本地条目（分享链接打开时用） */
+    suspend fun findByTmdbId(tmdbId: Int): WatchItem? =
+        if (tmdbId <= 0) null else watchItems.findByTmdbId(tmdbId)
+
+    /** 按 TMDB id 拉取影片信息（本地没有这条记录时用） */
+    suspend fun fetchExternal(type: WatchType, tmdbId: Int): TmdbApi.ExternalItem? =
+        TmdbApi.fetchExternal(type, tmdbId)
+
     /** 把相似影片一键加入看单（默认「想看」） */
     suspend fun addRecommendation(rec: TmdbApi.Recommendation): Long {
         val now = System.currentTimeMillis()

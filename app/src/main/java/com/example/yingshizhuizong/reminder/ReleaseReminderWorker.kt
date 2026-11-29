@@ -38,13 +38,18 @@ class ReleaseReminderWorker(
                 daysLeft == 1L -> "《${item.title}》明天上映，记得观看～"
                 else -> "《${item.title}》还有 ${daysLeft} 天上映（${formatter.format(date)}）"
             }
-            Notifications.showReleaseReminder(
+            val sent = Notifications.showReleaseReminder(
                 applicationContext,
                 item.id.toInt(),
                 "上映提醒",
-                message
+                message,
+                itemId = item.id,
+                itemTitle = item.title,
             )
-            db.watchItemDao().markReminded(item.id, release)
+            // 只有通知真正发出才标记「已提醒」；没权限/被拦截时下次还会再试
+            if (sent) {
+                db.watchItemDao().markReminded(item.id, release)
+            }
         }
         return Result.success()
     }

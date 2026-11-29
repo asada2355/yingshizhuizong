@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,6 +28,7 @@ import com.example.yingshizhuizong.ui.screens.detail.DetailScreen
 import com.example.yingshizhuizong.ui.screens.edit.EditScreen
 import com.example.yingshizhuizong.ui.screens.search.SearchScreen
 import com.example.yingshizhuizong.ui.screens.settings.SettingsScreen
+import com.example.yingshizhuizong.ui.screens.shared.SharedItemScreen
 import com.example.yingshizhuizong.ui.screens.stats.StatsScreen
 import com.example.yingshizhuizong.ui.screens.trailer.TrailerScreen
 import com.example.yingshizhuizong.ui.screens.upcoming.UpcomingScreen
@@ -41,10 +43,12 @@ object Routes {
     const val DETAIL = "detail/{itemId}"
     const val EDIT = "edit?itemId={itemId}"
     const val TRAILER = "trailer/{itemId}"
+    const val SHARED = "shared?tmdbId={tmdbId}&type={type}"
 
     fun detail(id: Long) = "detail/$id"
     fun edit(id: Long? = null) = if (id == null) "edit" else "edit?itemId=$id"
     fun trailer(id: Long) = "trailer/$id"
+    fun shared(tmdbId: Int, type: String) = "shared?tmdbId=$tmdbId&type=$type"
 }
 
 data class BottomItem(val route: String, val label: String, val icon: ImageVector)
@@ -57,11 +61,20 @@ private val bottomItems = listOf(
 )
 
 @Composable
-fun AppRoot() {
+fun AppRoot(sharedTmdbId: Int? = null, sharedType: String? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in bottomItems.map { it.route }
+
+    // 从分享链接冷启动：等 NavHost 建好后再跳转
+    LaunchedEffect(sharedTmdbId, sharedType) {
+        if (sharedTmdbId != null && sharedTmdbId > 0) {
+            navController.navigate(
+                Routes.shared(sharedTmdbId, sharedType ?: "MOVIE")
+            )
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -139,6 +152,22 @@ fun AppRoot() {
                 )
             ) {
                 EditScreen(onBack = { navController.popBackStack() })
+            }
+            composable(
+                Routes.SHARED,
+                arguments = listOf(
+                    navArgument("tmdbId") { type = NavType.IntType; defaultValue = 0 },
+                    navArgument("type") { type = NavType.StringType; defaultValue = "MOVIE" },
+                )
+            ) {
+                SharedItemScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenLocal = { localId ->
+                        navController.navigate(Routes.detail(localId)) {
+                            popUpTo(Routes.WATCHLIST)
+                        }
+                    },
+                )
             }
         }
     }

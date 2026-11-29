@@ -26,4 +26,12 @@ interface NoteDao {
 
     @Query("SELECT COUNT(*) FROM notes WHERE watchItemId = :watchItemId")
     fun observeCount(watchItemId: Long): Flow<Int>
+
+    /** 备份导出用：一次性拿到全部笔记 */
+    @Query("SELECT * FROM notes")
+    suspend fun getAll(): List<Note>
+
+    /** 备份恢复判重：同一部影片下内容相同的笔记是否已存在 */
+    @Query("SELECT COUNT(*) FROM notes WHERE watchItemId = :watchItemId AND content = :content AND episode = :episode")
+    suspend fun countSameNote(watchItemId: Long, content: String, episode: String): Int
 }

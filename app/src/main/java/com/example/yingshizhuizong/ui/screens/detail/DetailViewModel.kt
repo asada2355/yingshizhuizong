@@ -167,6 +167,12 @@ class DetailViewModel(
         }
     }
 
+    /** 分享链接用：拿到这部影片的 TMDB id（本地没有就解析一次并写库）；失败返回 0 */
+    suspend fun resolveTmdbId(): Int {
+        val current = repo.observeWatchItem(itemId).first() ?: return 0
+        return repo.resolveTmdbId(current)
+    }
+
     private suspend fun lookupTrailer(current: WatchItem) {
         _trailerLoading.value = true
         _trailerLookupFailed.value = false

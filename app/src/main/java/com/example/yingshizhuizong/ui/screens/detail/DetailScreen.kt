@@ -2,6 +2,7 @@
 
 package com.example.yingshizhuizong.ui.screens.detail
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -50,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +76,9 @@ import com.example.yingshizhuizong.ui.components.color
 import com.example.yingshizhuizong.ui.components.label
 import com.example.yingshizhuizong.util.formatDate
 import com.example.yingshizhuizong.util.openYouTube
+import com.example.yingshizhuizong.util.shareLinkFor
+import com.example.yingshizhuizong.util.shareText
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +103,8 @@ fun DetailScreen(
 
     var showAddNote by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -109,6 +117,40 @@ fun DetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        enabled = !sharing,
+                        onClick = {
+                            val current = item ?: return@IconButton
+                            sharing = true
+                            scope.launch {
+                                try {
+                                    val tmdbId = vm.resolveTmdbId()
+                                    if (tmdbId <= 0) {
+                                        Toast.makeText(
+                                            context,
+                                            "无法生成分享链接（找不到这部影片的 TMDB id）",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } else {
+                                        val link = shareLinkFor(tmdbId, current.type.name)
+                                        val text = "我在「影视追踪」里发现了一部好片：《${current.title}》\n" +
+                                            "$link\n\n（安装 影视追踪 后点击链接可直接打开）"
+                                        shareText(context, text, "分享影片链接")
+                                    }
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "分享失败：${e.message}", Toast.LENGTH_LONG).show()
+                                } finally {
+                                    sharing = false
+                                }
+                            }
+                        },
+                    ) {
+                        if (sharing) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Filled.Share, contentDescription = "分享链接")
+                        }
+                    }
                     IconButton(onClick = { item?.let { onEdit(it.id) } }) {
                         Icon(Icons.Filled.Edit, contentDescription = "编辑")
                     }

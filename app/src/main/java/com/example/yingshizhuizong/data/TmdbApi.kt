@@ -196,6 +196,19 @@ object TmdbApi {
         val category: WatchCategory,
     )
 
+    /** 从分享链接打开、本地还没有的影片（只读展示用） */
+    data class ExternalItem(
+        val tmdbId: Int,
+        val title: String,
+        val originalTitle: String,
+        val type: WatchType,
+        val posterUrl: String,
+        val releaseDate: Long?,
+        val rating: Float,
+        val overview: String,
+        val category: WatchCategory,
+    )
+
     /** 作品详情：简介 + 导演 / 制片 / 主演 */
     data class Details(
         val overview: String,
@@ -285,6 +298,34 @@ object TmdbApi {
             directors = directors,
             producers = producers.take(5),
             cast = cast,
+            category = WatchCategory.fromTmdbIds(genreIds),
+        )
+    }
+
+    /**
+     * 从分享链接打开时用：按 TMDB 作品 id 拉取基础信息（不需要先有本地条目）。
+     * 失败返回 null。
+     */
+    suspend fun fetchExternal(type: WatchType, id: Int): ExternalItem? = withContext(Dispatchers.IO) {
+        if (API_KEY.isBlank() || id <= 0) return@withContext null
+        val isMovie = type == WatchType.MOVIE
+        val url = "$BASE/${endpointOf(type)}/$id?api_key=$API_KEY&language=zh-CN"
+        val json = getJson(url) ?: return@withContext null
+        val title = json.optString(if (isMovie) "title" else "name").trim()
+        if (title.isEmpty()) return@withContext null
+        val dateRaw = json.optString(if (isMovie) "release_date" else "first_air_date").trim()
+        val genreIds = json.optJSONArray("genres")?.let { arr ->
+            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optInt("id", 0)?.takeIf { it > 0 } }
+        }.orEmpty()
+        ExternalItem(
+            tmdbId = id,
+            title = title,
+            originalTitle = json.optString(if (isMovie) "original_title" else "original_name").trim(),
+            type = type,
+            posterUrl = tmdbImageUrl(json.optString("poster_path"), "w500"),
+            releaseDate = parseTmdbDate(dateRaw),
+            rating = json.optDouble("vote_average", 0.0).toFloat(),
+            overview = json.optString("overview").trim(),
             category = WatchCategory.fromTmdbIds(genreIds),
         )
     }

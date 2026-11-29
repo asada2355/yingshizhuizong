@@ -29,7 +29,35 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- 分享链接：yingshi://shared?tmdbId=123&type=MOVIE -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="shared"
+                    android:scheme="yingshi" />
+            </intent-filter>
         </activity>
+
+        <!-- 备份 / 分享卡片：把应用缓存目录暴露给其他 App（只读） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- 上映提醒通知的操作按钮（标记已看 / 稍后提醒） -->
+        <receiver
+            android:name=".reminder.ReminderActionReceiver"
+            android:exported="false" />
 
         <!-- 桌面小组件 -->
         <receiver

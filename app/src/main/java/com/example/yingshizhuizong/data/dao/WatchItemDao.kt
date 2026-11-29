@@ -29,6 +29,14 @@ interface WatchItemDao {
     @Query("SELECT * FROM watch_items ORDER BY updatedAt DESC")
     fun observeAll(): Flow<List<WatchItem>>
 
+    /** 备份导出用：一次性拿到全部条目 */
+    @Query("SELECT * FROM watch_items ORDER BY updatedAt DESC")
+    suspend fun getAll(): List<WatchItem>
+
+    /** 备份恢复判重用 */
+    @Query("SELECT * FROM watch_items WHERE title = :title AND type = :type LIMIT 1")
+    suspend fun findByTitleAndType(title: String, type: WatchType): WatchItem?
+
     @Query("SELECT COUNT(*) FROM watch_items")
     suspend fun count(): Int
 
@@ -68,6 +76,10 @@ interface WatchItemDao {
     @Query("SELECT COUNT(*) FROM watch_items WHERE tmdbId = :tmdbId AND tmdbId > 0")
     suspend fun countByTmdbId(tmdbId: Int): Int
 
+    /** 分享链接打开时：按 TMDB id 找本地是否已有这部影片 */
+    @Query("SELECT * FROM watch_items WHERE tmdbId = :tmdbId AND tmdbId > 0 LIMIT 1")
+    suspend fun findByTmdbId(tmdbId: Int): WatchItem?
+
     /** 小组件：即将上映（限制条数，已看的自动移出） */
     @Query("SELECT * FROM watch_items WHERE status != 'WATCHED' AND releaseDate IS NOT NULL AND releaseDate >= :todayStart ORDER BY releaseDate ASC LIMIT :limit")
     suspend fun getUpcoming(todayStart: Long, limit: Int): List<WatchItem>
@@ -78,6 +90,10 @@ interface WatchItemDao {
 
     @Query("UPDATE watch_items SET notifiedForDate = :date WHERE id = :id")
     suspend fun markReminded(id: Long, date: Long)
+
+    /** 「稍后提醒」：清空已提醒标记，让周期任务下次再提醒 */
+    @Query("UPDATE watch_items SET notifiedForDate = NULL WHERE id = :id")
+    suspend fun clearReminded(id: Long)
 
     @Query("UPDATE watch_items SET posterUrl = :url WHERE id = :id")
     suspend fun updatePoster(id: Long, url: String)
