@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,12 @@ fun SharedItemScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val added by vm.added.collectAsStateWithLifecycle()
     val localId by vm.localId.collectAsStateWithLifecycle()
+
+    // 从小组件/分享链接打开时，如果本地已有这部影片，直接进详情，不停在中转页
+    // （不依赖 TMDB 请求成功：本地有数据就够了）
+    LaunchedEffect(localId) {
+        localId?.let(onOpenLocal)
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),

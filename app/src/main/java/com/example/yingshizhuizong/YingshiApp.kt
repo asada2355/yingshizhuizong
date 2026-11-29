@@ -9,6 +9,8 @@ import com.example.yingshizhuizong.data.Repository
 import com.example.yingshizhuizong.data.SeedData
 import com.example.yingshizhuizong.reminder.Notifications
 import com.example.yingshizhuizong.reminder.ReleaseReminderWorker
+import com.example.yingshizhuizong.widget.WidgetRefreshWorker
+import com.example.yingshizhuizong.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +28,7 @@ class YingshiApp : Application() {
         super.onCreate()
         Notifications.createChannels(this)
         scheduleReminderWorker()
+        scheduleWidgetRotation()
         seedIfNeeded()
     }
 
@@ -35,6 +38,8 @@ class YingshiApp : Application() {
             SeedData.seedIfEmpty(database)
             SeedData.enrichMissingCategories(database)
             SeedData.enrichMissingPosters(database)
+            // 启动时顺便刷新一次桌面小组件（日期变「还有 N 天」后保持准确）
+            WidgetUpdater.notifyUpdate(this@YingshiApp)
         }
     }
 
@@ -43,6 +48,16 @@ class YingshiApp : Application() {
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "release_reminder_worker",
             ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    /** 小组件轮换：每天换一批影片展示（候选满 5 部后才会有变化） */
+    private fun scheduleWidgetRotation() {
+        val request = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(24, TimeUnit.HOURS).build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "widget_rotation_worker",
+            ExistingPeriodicWorkPolicy.UPDATE,
             request
         )
     }

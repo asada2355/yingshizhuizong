@@ -80,8 +80,8 @@ interface WatchItemDao {
     @Query("SELECT * FROM watch_items WHERE tmdbId = :tmdbId AND tmdbId > 0 LIMIT 1")
     suspend fun findByTmdbId(tmdbId: Int): WatchItem?
 
-    /** 小组件：即将上映（限制条数，已看的自动移出） */
-    @Query("SELECT * FROM watch_items WHERE status != 'WATCHED' AND releaseDate IS NOT NULL AND releaseDate >= :todayStart ORDER BY releaseDate ASC LIMIT :limit")
+    /** 小组件：即将上映（已看 / 弃看的不出现） */
+    @Query("SELECT * FROM watch_items WHERE status NOT IN ('WATCHED', 'DROPPED') AND releaseDate IS NOT NULL AND releaseDate >= :todayStart ORDER BY releaseDate ASC LIMIT :limit")
     suspend fun getUpcoming(todayStart: Long, limit: Int): List<WatchItem>
 
     /** 提醒：在 [todayStart, horizon] 窗口内、开启提醒且未提醒过的条目 */

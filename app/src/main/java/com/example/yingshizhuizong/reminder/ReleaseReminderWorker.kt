@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.yingshizhuizong.data.AppDatabase
 import com.example.yingshizhuizong.settings.SettingsRepository
+import com.example.yingshizhuizong.widget.WidgetUpdater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,6 +52,8 @@ class ReleaseReminderWorker(
                 db.watchItemDao().markReminded(item.id, release)
             }
         }
+        // 顺带刷新桌面小组件，让「M月d日 · N天后」保持最新
+        WidgetUpdater.notifyUpdate(applicationContext)
         return Result.success()
     }
 }
